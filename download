@@ -1,0 +1,12 @@
+# secrets and local files: never commit these
+.env
+*.db
+*.joblib
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+node_modules/

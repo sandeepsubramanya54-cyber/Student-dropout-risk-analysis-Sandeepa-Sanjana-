@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retain: Student Dropout Risk Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f6fb;--sf:#fff;--tx:#14213d;--mu:#5b6783;--ln:#d8dfec;--ac:#1d4ed8;--act:#fff;
+--lo:#15803d;--lob:#dcfce7;--me:#a16207;--meb:#fef3c7;--hi:#b91c1c;--hib:#fee2e2;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--sf:#171f35;--tx:#e8edf9;--mu:#9aa6c4;--ln:#2a3553;--ac:#7aa2ff;--act:#0e1424;
+--lo:#4ade80;--lob:#12301f;--me:#fbbf24;--meb:#3a2d0a;--hi:#f87171;--hib:#3b1417;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--sf:#171f35;--tx:#e8edf9;--mu:#9aa6c4;--ln:#2a3553;--ac:#7aa2ff;--act:#0e1424;--lo:#4ade80;--lob:#12301f;--me:#fbbf24;--meb:#3a2d0a;--hi:#f87171;--hib:#3b1417;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0 0 .4em;line-height:1.15}
+h1{font-size:clamp(28px,6vw,44px);font-weight:800}h2{font-size:26px}h3{font-size:18px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--sf);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding:8px 12px;overflow-x:auto;align-items:center;z-index:5}
+nav b{font-family:Fraunces,serif;font-size:19px;margin-right:10px;white-space:nowrap}
+nav a{padding:7px 12px;border-radius:8px;color:var(--mu);text-decoration:none;white-space:nowrap;font-weight:500}
+nav a.on{background:var(--ac);color:var(--act)}nav a.off{opacity:.45}
+main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:block;font-weight:500;font-size:13px;color:var(--mu);margin-bottom:4px}
+input,select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button,.btn{background:var(--ac);color:var(--act);border:0;border-radius:8px;padding:10px 18px;font:600 15px Inter,sans-serif;cursor:pointer}
+button.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:600;font-size:13px}
+.Low{background:var(--lob);color:var(--lo)}.Medium{background:var(--meb);color:var(--me)}.High{background:var(--hib);color:var(--hi)}
+.mu{color:var(--mu)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{height:10px;border-radius:5px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%}
+.st{border-left:4px solid var(--ln);padding-left:12px}.st.Low{border-color:var(--lo);background:none}.st.Medium{border-color:var(--me);background:none}.st.High{border-color:var(--hi);background:none}
+ul{margin:.3em 0;padding-left:20px}li{margin:3px 0}
+.drop{border:2px dashed var(--ln);border-radius:12px;padding:26px;text-align:center}
+.num{font:800 34px Fraunces,serif}
+table th,table td{padding:8px 6px;text-align:left;vertical-align:middle}
+.log li{color:var(--mu)}
+.st a{color:var(--ac);font-weight:600;white-space:nowrap}.st .vl{font-size:13px}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={user:null,res:null,log:[],pred:null};
+
+/* ---------- Risk model (rule-weighted; swap for your trained ML model) ---------- */
+function assess(d){
+  let s=0,it=[];
+  const add=(p,why,fix)=>{s+=p;it.push({why,fix})};
+  if(d.att<60)add(30,`Very low attendance (${d.att}%)`,'Call the student and parents this week; assign a faculty mentor and track attendance weekly.');
+  else if(d.att<75)add(15,`Attendance below 75% (${d.att}%)`,'Send an attendance warning and agree a recovery plan with the mentor.');
+  if(d.gpa<5)add(25,`Very low academic score (CGPA ${d.gpa.toFixed(1)})`,'Enrol in remedial classes and peer tutoring; review the study plan every two weeks.');
+  else if(d.gpa<6.5)add(12,`Below-average academic score (CGPA ${d.gpa.toFixed(1)})`,'Offer subject-wise tutoring and short revision tests to rebuild confidence.');
+  if(d.back>=3)add(15,`${d.back} backlogs pending`,'Create a backlog-clearing timetable with extra exam attempts and faculty help.');
+  else if(d.back>=1)add(7,`${d.back} backlog(s) pending`,'Schedule support classes before the next supplementary exam.');
+  if(d.fee==='defaulted')add(15,'Fees unpaid or overdue','Refer to the finance office for instalments, a scholarship or a fee waiver.');
+  else if(d.fee==='pending')add(8,'Fees partially pending','Send a reminder and offer a flexible payment schedule.');
+  if(d.inc==='low')add(5,'Low family income','Check eligibility for scholarships, work-study or hostel subsidies.');
+  if(d.eng<=2)add(10,`Low engagement (${d.eng}/5)`,'Invite to clubs and projects; hold a counselling session to find the cause.');
+  const level=s>=50?'High':s>=25?'Medium':'Low';
+  if(!it.length)it.push({why:'Attendance, marks, fees and engagement are all healthy',fix:'Keep monitoring each semester and consider a peer-mentor role.'});
+  return{score:s,level,items:it};
+}
+
+/* ---------- Cleaning ---------- */
+const med=a=>{a=a.filter(x=>!isNaN(x)).sort((x,y)=>x-y);return a.length?a[a.length>>1]:NaN};
+const num=v=>parseFloat(String(v).replace(/[%,]/g,''));
+function clean(raw){
+  const log=[];const keys=raw.length?Object.keys(raw[0]):[];
+  const find=re=>keys.find(k=>re.test(k.toLowerCase()));
+  const K={name:keys.find(k=>/name|student/i.test(k)&&!/parent|guardian|father|mother/i.test(k)),att:find(/attend/),gpa:find(/cgpa|gpa|grade|marks|score|percent/),back:find(/backlog|arrear|fail/),fee:find(/fee|dues|payment/),inc:find(/income/),eng:find(/engage|lms|particip/),pm:find(/(parent|guardian|father|mother).*mail|mail.*(parent|guardian)/)};
+  if(!K.att&&!K.gpa)throw new Error('No attendance or marks column found. Add columns such as Name, Attendance, CGPA, Backlogs, Fees, Income, Engagement.');
+  log.push('Columns matched: '+Object.entries(K).filter(e=>e[1]).map(e=>`${e[0]}→${e[1]}`).join(', '));
+  let rows=raw.filter(r=>Object.values(r).some(v=>String(v).trim()!==''));
+  if(raw.length-rows.length)log.push(`Removed ${raw.length-rows.length} empty row(s)`);
+  const seen=new Set();const n0=rows.length;
+  rows=rows.filter(r=>{const k=JSON.stringify(Object.values(r).map(v=>String(v).trim().toLowerCase()));if(seen.has(k))return false;seen.add(k);return true});
+  if(n0-rows.length)log.push(`Removed ${n0-rows.length} duplicate row(s)`);
+  const m={att:med(rows.map(r=>num(r[K.att]))),gpa:med(rows.map(r=>num(r[K.gpa]))),eng:med(rows.map(r=>num(r[K.eng])))};
+  const dflt={att:75,gpa:6.5,eng:3};let imp=0,fix=0;
+  const out=rows.map((r,i)=>{
+    const g=(f,lo,hi)=>{let v=K[f]?num(r[K[f]]):NaN;if(isNaN(v)){v=isNaN(m[f])?dflt[f]:m[f];imp++}
+      if(f==='gpa'&&v>10){v=v/10;fix++}if(v<lo||v>hi){v=Math.min(hi,Math.max(lo,v));fix++}return v};
+    let back=K.back?num(r[K.back]):0;if(isNaN(back))back=0;back=Math.max(0,Math.round(back));
+    const f=K.fee?String(r[K.fee]).toLowerCase():'';
+    const fee=/default|overdue|unpaid|not paid/.test(f)?'defaulted':/pend|partial|due/.test(f)?'pending':'paid';
+    const iv=K.inc?String(r[K.inc]).toLowerCase():'';
+    const inc=/low/.test(iv)?'low':/high/.test(iv)?'high':'mid';
+    const d={name:(K.name&&String(r[K.name]).trim())||'Student '+(i+1),pmail:(K.pm&&String(r[K.pm]).trim())||'',att:Math.round(g('att',0,100)),gpa:g('gpa',0,10),back,fee,inc,eng:Math.round(g('eng',1,5))};
+    return{...d,...assess(d)};
+  });
+  if(imp)log.push(`Filled ${imp} missing value(s) with the column median`);
+  if(fix)log.push(`Corrected ${fix} out-of-range value(s) (e.g. marks out of 100 converted to a 10-point scale)`);
+  log.push('Standardised fee, income and backlog fields; trimmed names and headers');
+  log.push(`Final dataset: ${out.length} student(s)`);
+  return{out,log};
+}
+
+/* ---------- File reading ---------- */
+async function readFile(f){
+  const ext=f.name.split('.').pop().toLowerCase();const buf=await f.arrayBuffer();
+  if(ext==='docx'){
+    const h=(await mammoth.convertToHtml({arrayBuffer:buf})).value;
+    const doc=new DOMParser().parseFromString(h,'text/html');const t=doc.querySelector('table');
+    if(!t)throw new Error('No table found in the Word file. Put the student data in a table with a header row.');
+    const tr=[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim()));
+    const hd=tr[0].map(x=>x.trim());
+    return tr.slice(1).map(r=>Object.fromEntries(hd.map((k,i)=>[k||'col'+i,r[i]??''])));
+  }
+  if(['csv','xlsx','xls'].includes(ext)){
+    const wb=XLSX.read(buf,{type:'array'});
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  }
+  throw new Error('Unsupported file type. Upload .csv, .xlsx, .xls or .docx.');
+}
+const SAMPLE=[['Aarav Sharma',92,8.4,0,'Paid','Mid',4],['Diya Patel',88,7.9,0,'Paid','High',5],['Rohan Verma',58,4.6,4,'Overdue','Low',1],['Sneha Iyer',71,6.1,1,'Pending','Mid',3],['Karan Singh',45,4.2,5,'Overdue','Low',2],['Meera Nair',80,7.2,0,'Paid','Mid',4],['Imran Khan',66,5.8,2,'Pending','Low',2],['Priya Das',95,9.1,0,'Paid','High',5],['Arjun Reddy',52,5.5,3,'Pending','Mid',2],['Neha Gupta',',',6.8,1,'Paid','Mid','']].map(r=>({Name:r[0],Attendance:r[1],CGPA:r[2],Backlogs:r[3],Fees:r[4],Income:r[5],Engagement:r[6],ParentEmail:'parent.'+r[0].toLowerCase().replace(/\s+/g,'.')+'@example.com'}));
+
+/* ---------- UI ---------- */
+const pages=['home','predict','upload','low','medium','high','alerts'];
+const lbl={home:'About',predict:'Predict',upload:'Upload data',low:'Low risk',medium:'Medium risk',high:'High risk',alerts:'Parent alerts'};
+function nav(p){
+  $('#nav').innerHTML='<b>Retain</b>'+pages.map(x=>`<a href="#${x}" class="${p===x?'on':''} ${!S.user&&x!=='home'?'off':''}">${lbl[x]}${S.res&&['low','medium','high'].includes(x)?' ('+S.res.filter(s=>s.level.toLowerCase()===x).length+')':''}</a>`).join('')+(S.user?`<a href="#home" onclick="S.user=null" style="margin-left:auto">Log out</a>`:'');
+}
+function render(){
+  let p=location.hash.slice(1);if(!pages.includes(p))p='home';
+  if(!S.user&&p!=='home'){p='home'}
+  nav(p);$('#app').innerHTML=V[p]();window.scrollTo(0,0);if(V[p+'Init'])V[p+'Init']();
+}
+const V={
+home(){return`<h1>Spot students at risk of dropping out, early enough to help.</h1>
+<p class="mu" style="max-width:62ch">This project combines machine learning and data science to estimate each college student’s dropout risk from attendance, academic results, backlogs, fee status, family income and engagement. It explains every prediction and suggests what staff can do about it.</p>
+<div class="grid" style="margin:18px 0">
+<div class="card"><h3>1. Predict one student</h3><p class="mu">Enter details manually and get a risk level with reasons and actions.</p></div>
+<div class="card"><h3>2. Analyse a whole class</h3><p class="mu">Upload CSV, Excel or Word data. It is cleaned automatically and scored.</p></div>
+<div class="card"><h3>3. Act on the results</h3><p class="mu">Separate Low, Medium and High risk lists, each with causes and solutions.</p></div></div>
+${S.user?`<div class="card"><h3>Welcome, ${esc(S.user)}</h3><div class="row"><a class="btn" href="#predict" style="text-decoration:none">Predict a student</a><a class="btn ghost" href="#upload" style="text-decoration:none">Upload a dataset</a></div></div>`:
+`<div class="card" style="max-width:420px"><h3>Log in</h3><label for="u">Email address</label><input id="u" type="email" autocomplete="email" placeholder="name@college.edu"><label for="pw" style="margin-top:10px">Password (8+ characters with letters, numbers and a special character, no spaces)</label><input id="pw" type="password" autocomplete="current-password"><p id="le" class="mu" style="color:var(--hi)"></p><button onclick="login()">Log in</button><p class="mu" style="font-size:12px">This page checks email format, common typos and disposable domains. Confirming that a mailbox is genuine needs a backend that sends a verification link or code.</p></div>`}`},
+predict(){return`<h2>Predict a single student</h2><div class="card"><div class="grid">
+<div><label>Student name</label><input id="n" value="Sample Student"></div>
+<div><label>Attendance (%)</label><input id="a" type="number" min="0" max="100" value="70"></div>
+<div><label>CGPA (0–10)</label><input id="g" type="number" step="0.1" min="0" max="10" value="6"></div>
+<div><label>Backlogs</label><input id="b" type="number" min="0" value="1"></div>
+<div><label>Fee status</label><select id="f"><option value="paid">Paid</option><option value="pending">Pending</option><option value="defaulted">Overdue</option></select></div>
+<div><label>Family income</label><select id="i"><option value="low">Low</option><option value="mid" selected>Middle</option><option value="high">High</option></select></div>
+<div><label>Engagement (1–5)</label><input id="e" type="number" min="1" max="5" value="3"></div></div>
+<div style="margin-top:14px"><button onclick="doPredict()">Predict risk</button></div></div><div id="pr"></div>`},
+upload(){return`<h2>Analyse a dataset</h2><div class="card"><div class="drop"><p><b>Upload one dataset or several at once (CSV, Excel or Word)</b></p><p class="mu">Columns: Name, Attendance, CGPA, Backlogs, Fees, Income, Engagement, ParentEmail (optional). Word files need the data in a table.</p>
+<input id="fi" type="file" multiple accept=".csv,.xlsx,.xls,.docx" onchange="doFile([...this.files])" style="max-width:320px"><p><button class="ghost" onclick="run([{name:'Sample data',rows:SAMPLE}])">Use sample data</button></p></div><p id="ue" style="color:var(--hi)"></p></div><div id="ur">${summary()}</div>`}
+};
+for(const r of['low','medium','high'])V[r]=()=>riskPage(r[0].toUpperCase()+r.slice(1));
+
+/* ---------- Parent alerts tracker ---------- */
+const ST=['Not sent','Draft opened','Sent','Seen by parent','Replied'];let AST={},AL=[];
+try{AST=JSON.parse(localStorage.getItem('alertSt')||'{}')}catch(e){}
+const akey=s=>s.name.toLowerCase(),okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m||'');
+function asum(){const e=document.getElementById('asum');if(!e)return;e.innerHTML=ST.map(t=>`<span class="pill" style="background:var(--bg);border:1px solid var(--ln)">${t}: ${AL.filter(s=>(AST[akey(s)]||'Not sent')===t).length}</span>`).join('')}
+function setSt(i,v){AST[akey(AL[i])]=v;try{localStorage.setItem('alertSt',JSON.stringify(AST))}catch(e){}asum()}
+function buildUrl(s,to,k){const sub=`Warning: ${s.name} is at ${s.level.toLowerCase()} risk of dropping out`;
+  const body=`Dear Parent/Guardian,\n\nThis is a warning from the college about ${s.name}, who is currently at ${s.level} risk of dropping out (score ${s.score}/100).\n\nReasons:\n${s.items.map(x=>'- '+x.why).join('\n')}\n\nWhat we can do together:\n${s.items.map(x=>'- '+x.fix).join('\n')}\n\nPlease reply to this email to confirm that you have seen it, or contact the college mentor.\n\nRegards,\nCollege Student Support Team`;
+  return k==='gmail'?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`:`mailto:${to}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`}
+function sendOne(i,k){const s=AL[i],m=document.getElementById('amsg');
+  if(!okMail(s.pmail)){m.textContent='No valid parent email for '+s.name+'. Add a ParentEmail column to your dataset.';return}
+  m.textContent='';const a=document.createElement('a');a.href=buildUrl(s,s.pmail,k);if(k==='gmail'){a.target='_blank';a.rel='noopener noreferrer'}document.body.appendChild(a);a.click();a.remove();
+  if((AST[akey(s)]||'Not sent')==='Not sent'){setSt(i,'Draft opened');const e=document.getElementById('st'+i);if(e)e.value='Draft opened'}}
+function nextUnsent(){const i=AL.findIndex(s=>(AST[akey(s)]||'Not sent')==='Not sent'&&okMail(s.pmail));if(i<0){document.getElementById('amsg').textContent='No unsent alerts with a valid parent email are left.';return}sendOne(i,'gmail')}
+V.alerts=()=>{if(!S.res)return`<h2>Parent alerts</h2><div class="card"><p>No analysis yet. <a href="#upload">Upload a dataset</a> first.</p></div>`;
+  AL=S.res.filter(s=>s.level!=='Low').sort((a,b)=>b.score-a.score);
+  return`<h2>Parent alerts (${AL.length})</h2><p class="mu">Medium and High risk students. Each warning email includes the reasons and recommended actions.</p>
+<div class="card"><h3>Automatic sending</h3><div class="grid"><div><label for="burl">Server address</label><input id="burl" placeholder="https://your-alert-server.onrender.com" value="${esc(BURL)}"></div><div><label for="bkey">Access key</label><input id="bkey" type="password" autocomplete="off" placeholder="API_KEY from the server"></div></div>
+<div class="row" style="margin-top:12px"><button onclick="sendAll()">Send warning to all Medium and High risk parents</button><button class="ghost" onclick="refreshSt()">Refresh Seen / Replied status</button></div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--tx)"><input type="checkbox" style="width:auto" onchange="setAuto(this.checked)" ${AUTO?'checked':''}> Send warnings automatically after every dataset analysis (no button press needed)</label>
+<label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--mu)"><input type="checkbox" id="brem" style="width:auto"> Remember the access key on this device (use only on a computer you trust)</label><p id="bmsg" class="mu" style="margin:8px 0 0"></p></div>
+<div class="card"><div class="row"><button onclick="nextUnsent()">Open next unsent alert</button><span class="mu">Opens a Gmail draft to the parent. Press Send in Gmail.</span></div><div class="row" id="asum" style="margin-top:10px"></div><p id="amsg" style="color:var(--hi);margin:6px 0 0"></p></div>
+<div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr style="color:var(--mu)"><th>Student</th><th>Risk</th><th>Parent email</th><th>Email status</th><th>Action</th></tr></thead><tbody>${AL.map((s,i)=>`<tr style="border-top:1px solid var(--ln)"><td><b>${esc(s.name)}</b></td><td><span class="pill ${s.level}">${s.level}</span></td><td>${esc(s.pmail||'—')}</td><td><select id="st${i}" aria-label="Email status for ${esc(s.name)}" onchange="setSt(${i},this.value)" style="width:auto">${ST.map(t=>`<option${(AST[akey(s)]||'Not sent')===t?' selected':''}>${t}</option>`).join('')}</select></td><td><button class="ghost" onclick="sendOne(${i},'gmail')">Open Gmail draft</button></td></tr>`).join('')}</tbody></table></div>
+<div class="card"><b>About sending, seen and replied</b><p class="mu">A web page cannot send email by itself or see whether a parent opened or answered it. Here you open each prepared draft, press Send, and then set the status yourself (Sent, Seen by parent, Replied) after checking Gmail. This connected version can also send automatically through your alert server (the box at the top).</p></div>`};
+const BURL=(()=>{try{return localStorage.getItem('alertUrl')||''}catch(e){return ''}})();
+const CFG={url:BURL,key:(()=>{try{return localStorage.getItem('alertKey')||''}catch(e){return ''}})()};
+let AUTO=false;try{AUTO=localStorage.getItem('autoSend')==='1'}catch(e){}
+function setAuto(v){AUTO=v;try{localStorage.setItem('autoSend',v?'1':'0')}catch(e){}bmsg(v?'Automatic sending is on: warnings go out right after each dataset analysis.':'Automatic sending is off.')}
+const payload=l=>JSON.stringify({students:l.map(s=>({name:s.name,level:s.level,score:s.score,parent_email:s.pmail,reasons:s.items.map(x=>x.why),actions:s.items.map(x=>x.fix)}))});
+async function autoAlerts(){if(!AUTO)return;AL=S.res.filter(s=>s.level!=='Low').sort((a,b)=>b.score-a.score);
+  const list=AL.filter(s=>okMail(s.pmail)),e=document.getElementById('ue');e.style.color='var(--mu)';
+  if(!list.length){e.textContent='Auto-send: no Medium or High risk student has a valid parent email.';return}
+  e.textContent='Auto-send: sending warnings to '+list.length+' parent(s)...';
+  try{const j=await api('/send-alerts',{method:'POST',body:payload(list)});const m={};let bad=0;j.results.forEach(r=>{if(r.status==='Failed')bad++;else m[r.name.toLowerCase()]=r.status});
+    AL.forEach((s,i)=>{if(m[akey(s)])setSt(i,m[akey(s)])});
+    e.style.color=bad?'var(--hi)':'var(--mu)';e.textContent='Auto-send: '+(j.results.length-bad)+' warning email(s) sent to parents'+(bad?', '+bad+' failed (check parent emails)':'')+'. Track them on the Parent alerts page.'}
+  catch(err){e.style.color='var(--hi)';e.textContent='Auto-send failed: '+err.message}}
+async function api(path,opt={}){const e1=document.getElementById('burl'),e2=document.getElementById('bkey');
+  if(e1&&e1.value.trim())CFG.url=e1.value.trim().replace(/\/$/,'');if(e2&&e2.value)CFG.key=e2.value;const u=CFG.url,k=CFG.key;
+  if(!/^https?:\/\//.test(u)||!k)throw new Error('Enter the server address (starting with https://) and the access key on the Parent alerts page first.');
+  try{localStorage.setItem('alertUrl',u);const rm=document.getElementById('brem');if(rm&&rm.checked)localStorage.setItem('alertKey',k)}catch(e){}
+  const r=await fetch(u+path,{...opt,headers:{'Content-Type':'application/json','X-API-Key':k}});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server error '+r.status);return j}
+function bmsg(t,bad){const e=document.getElementById('bmsg');e.textContent=t;e.style.color=bad?'var(--hi)':'var(--mu)'}
+function applySt(map){AL.forEach((s,i)=>{const v=map[akey(s)];if(v&&ST.includes(v)){setSt(i,v);const e=document.getElementById('st'+i);if(e)e.value=v}})}
+async function sendAll(){const list=AL.filter(s=>okMail(s.pmail));if(!list.length){bmsg('No Medium or High risk student has a valid parent email.',1);return}
+  bmsg('Sending '+list.length+' email(s)...');
+  try{const j=await api('/send-alerts',{method:'POST',body:payload(list)});
+    const m={};let bad=0;j.results.forEach(r=>{if(r.status==='Failed')bad++;else m[r.name.toLowerCase()]=r.status});applySt(m);
+    bmsg('Done: '+(j.results.length-bad)+' sent'+(bad?', '+bad+' failed (check the parent emails)':'')+'.',bad)}catch(e){bmsg(e.message,1)}}
+async function refreshSt(){bmsg('Checking replies...');try{const r=await api('/check-replies',{method:'POST'});const j=await api('/status');applySt(j.statuses);bmsg('Updated. New replies found: '+r.new_replies+'.')}catch(e){bmsg(e.message,1)}}
+V.alertsInit=asum;
+
+function login(){const u=$('#u').value.trim().toLowerCase(),p=$('#pw').value,e=$('#le');
+  if(!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(u)){e.textContent='Enter a valid email address, for example name@college.edu.';return}
+  const typo={'gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmail.co':'gmail.com','yaho.com':'yahoo.com','hotmial.com':'hotmail.com','outlok.com':'outlook.com'}[u.split('@')[1]];
+  if(typo){e.textContent='Did you mean '+u.split('@')[0]+'@'+typo+'?';return}
+  const junk=['mailinator.com','10minutemail.com','tempmail.com','guerrillamail.com','yopmail.com','trashmail.com','throwawaymail.com','sharklasers.com','getnada.com'];
+  if(junk.includes(u.split('@')[1])){e.textContent='Temporary or disposable email addresses are not allowed. Use your college or personal email.';return}
+  const bad=[];if(p.length<8)bad.push('at least 8 characters');if(/\s/.test(p))bad.push('no spaces');if(!/[A-Za-z]/.test(p))bad.push('letters');if(!/\d/.test(p))bad.push('numbers');if(!/[^A-Za-z0-9\s]/.test(p))bad.push('a special character such as @ # $ %');
+  if(bad.length){e.textContent='Password needs: '+bad.join(', ')+'.';return}
+  S.user=u;render()}
+const ALERTS=[];
+function alertMail(i,k){const s=ALERTS[i],m=document.getElementById('pm'+i),to=document.getElementById('pe'+i).value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)){m.textContent='Enter a valid parent or guardian email address.';return}
+  m.textContent='';
+  const sub=`Early support alert for ${s.name}: ${s.level} dropout risk`;
+  const body=`Dear Parent/Guardian,\n\nWe are writing to share an early-support alert about ${s.name}.\n\nRisk level: ${s.level} (${s.score}/100)\n\nWhy this alert was raised:\n${s.items.map(x=>'- '+x.why).join('\n')}\n\nWhat we can do together:\n${s.items.map(x=>'- '+x.fix).join('\n')}\n\nPlease contact the college mentor to discuss support for ${s.name}.\n\nRegards,\nCollege Student Support Team`;
+  const url=k==='gmail'?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`:`mailto:${to}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+  const a=document.createElement('a');a.href=url;if(k==='gmail'){a.target='_blank';a.rel='noopener noreferrer'}document.body.appendChild(a);a.click();a.remove()}
+function vq(f){const q=/attendance/i.test(f)?'how to improve student attendance and motivation':/backlog/i.test(f)?'how to clear backlogs study plan college':/fee|scholarship|payment|waiver|subsid/i.test(f)?'scholarships and financial aid for college students':/remedial|tutoring|revision/i.test(f)?'effective study techniques for college students':/club|counsel|engage/i.test(f)?'how to stay motivated and engaged in college':/mentor|monitor/i.test(f)?'student mentoring tips for teachers':'how to prevent student dropout';return encodeURIComponent(q)}
+function vlinks(f){const q=vq(f);return` <span class="vl">Watch: <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">YouTube</a> · <a href="https://www.facebook.com/search/videos/?q=${q}" target="_blank" rel="noopener noreferrer">Facebook</a></span>`}
+function card(s){const i=ALERTS.push(s)-1;return`<div class="card st ${s.level}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(s.name)}</h3><span class="pill ${s.level}">${s.level} risk · ${s.score}/100</span></div>
+<p class="mu" style="margin:4px 0">Attendance ${s.att}% · CGPA ${s.gpa.toFixed(1)} · Backlogs ${s.back} · Fees ${s.fee} · Engagement ${s.eng}/5</p>
+<b>Why this student is ${s.level.toLowerCase()} risk</b><ul>${s.items.map(x=>`<li>${esc(x.why)}</li>`).join('')}</ul>
+<b>What we can do</b><ul>${s.items.map(x=>`<li>${esc(x.fix)}${vlinks(x.fix)}</li>`).join('')}</ul><p class="mu" style="font-size:12px;margin:6px 0 0">Video links open YouTube or Facebook searches for related guidance.</p>
+<b style="display:block;margin-top:10px">Alert the parents</b><div class="row" style="margin-top:4px"><input type="email" id="pe${i}" value="${esc(s.pmail||'')}" placeholder="Parent or guardian email" aria-label="Parent or guardian email for ${esc(s.name)}" style="max-width:280px"><button class="ghost" onclick="alertMail(${i},'gmail')">Open in Gmail</button><button class="ghost" onclick="alertMail(${i},'mail')">Open in mail app</button></div><p id="pm${i}" style="color:var(--hi);margin:4px 0 0;font-size:13px"></p><p class="mu" style="font-size:12px;margin:2px 0 0">Creates a ready-written email with this student’s risk level, reasons and actions. You review and press Send.</p></div>`}
+function doPredict(){
+  const v=id=>$('#'+id).value;
+  const d={name:v('n')||'Student',att:Math.min(100,Math.max(0,+v('a')||0)),gpa:Math.min(10,Math.max(0,+v('g')||0)),back:Math.max(0,+v('b')||0),fee:v('f'),inc:v('i'),eng:Math.min(5,Math.max(1,+v('e')||1))};
+  $('#pr').innerHTML=card({...d,...assess(d)});
+}
+async function doFile(fs){if(!fs||!fs.length)return;$('#ue').textContent='';const sets=[],errs=[];
+  for(const f of fs){try{sets.push({name:f.name,rows:await readFile(f)})}catch(e){errs.push(f.name+': '+e.message)}}
+  if(sets.length)run(sets);else $('#ue').textContent=errs.join(' | ')}
+function run(sets){const out=[],log=[],errs=[],seen=new Set();let dup=0;
+  for(const s of sets){try{const r=clean(s.rows);log.push(s.name+': '+r.out.length+' student(s) read');r.log.slice(0,-1).forEach(x=>log.push(' - '+x));
+    r.out.forEach(st=>{const k=st.name.toLowerCase();if(!/^student \d+$/.test(k)&&seen.has(k)){dup++;return}seen.add(k);out.push(st)})}catch(e){errs.push(s.name+': '+e.message)}}
+  if(dup)log.push(`Removed ${dup} student(s) that appeared in more than one file`);
+  if(out.length){log.push(`Combined dataset: ${out.length} student(s) from ${sets.length-errs.length} file(s)`);S.res=out;S.log=log;nav('upload');$('#ur').innerHTML=summary();autoAlerts()}
+  $('#ue').textContent=errs.join(' | ')}
+function summary(){
+  if(!S.res)return'';const c=l=>S.res.filter(s=>s.level===l).length,t=S.res.length;
+  const col={Low:'var(--lo)',Medium:'var(--me)',High:'var(--hi)'};
+  return`<div class="card"><h3>Data cleaning report</h3><ul class="log">${S.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+<div class="grid">${['Low','Medium','High'].map(l=>`<a href="#${l.toLowerCase()}" class="card" style="text-decoration:none;color:inherit"><div class="num" style="color:${col[l]}">${c(l)}</div><b>${l} risk students</b><div class="bar" style="margin-top:8px"><i style="width:${t?c(l)/t*100:0}%;background:${col[l]}"></i></div><span class="mu">View names, reasons and actions</span></a>`).join('')}</div>`;
+}
+function riskPage(L){
+  if(!S.res)return`<h2>${L} risk students</h2><div class="card"><p>No analysis yet. <a href="#upload">Upload a dataset</a> to see this list.</p></div>`;
+  const l=S.res.filter(s=>s.level===L).sort((a,b)=>b.score-a.score);
+  const cnt={};l.forEach(s=>s.items.forEach(x=>cnt[x.why.replace(/\s*\(.*\)/,'')]=(cnt[x.why.replace(/\s*\(.*\)/,'')]||0)+1));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const intro={Low:'These students are on track. Keep monitoring and encourage them.',Medium:'Early signs of trouble. Support now prevents escalation.',High:'Urgent: contact these students this week.'}[L];
+  return`<h2>${L} risk students (${l.length})</h2><p class="mu">${intro}</p>
+${l.length?`<div class="card"><b>Most common causes in this group</b><ul>${top.map(t=>`<li>${esc(t[0])}: ${t[1]} student(s)</li>`).join('')}</ul></div>`+l.map(card).join(''):'<div class="card">No students in this category.</div>'}`;
+}
+addEventListener('hashchange',render);render();
+</script></body></html>

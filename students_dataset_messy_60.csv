@@ -1,0 +1,66 @@
+Roll_No,Name,Department,Semester,Attendance,CGPA,Backlogs,Fees,Income,Engagement,ParentEmail,Dropout
+ATR24352,Riya Mathew,ECE,4,66,4.4,1,Paid,Low,2,parent.riya.mathew@example.com,No
+ATR24356,Rajesh Chopra,CSE,3,73,78,0,Paid,High,,parent.rajesh.chopra@example.com,No
+ATR24347,Nikhil Pandey,EEE,7,84,5.7,1,Due,Low,2,parent.nikhil.pandey@example.com,Yes
+ATR24303,Aarav Yadav,ECE,5,99,7.5,0,Paid,Low,4,parent.aarav.yadav@example.com,No
+ATR24348,  Mohammed Mathew ,CSE,3,78%,5.5,1,Pending,Low,2,parent.mohammed.mathew@example.com,Yes
+ATR24354,Maria Mishra,CSE,5,,,1,Overdue,Low,3,parent.maria.mishra@example.com,Yes
+ATR24322,Rohan Rao,CSE,2,68,5.8,0,Paid,Low,4,parent.rohan.rao@example.com,No
+ATR24327,Isha Singh,Civil,5,95,6.7,0,Pending,Mid,4,parent.isha.singh@example.com,Yes
+ATR24345,Aditya Mehta,EEE,2,81,9.5,0,Pending,Low,4,parent.aditya.mehta@example.com,No
+ATR24341,Neha Chopra,Mechanical,3,82,6.2,0,Paid,Mid,3,parent.neha.chopra@example.com,No
+ATR24337,Ayesha Banerjee,Civil,8,78,7.6,0,Paid,HIGH,3,parent.ayesha.banerjee@example.com,No
+ATR24340,Karan Tiwari,CSE,5,73%,,0,Overdue,Low,4,parent.karan.tiwari@example.com,No
+,,,,,,,,,,,
+ATR24336,  Pooja Gupta ,EEE,6,100,9.5,0,Overdue,Mid,4,parent.pooja.gupta@example.com,No
+ATR24328,Manish Shetty,AIML,8,,,2,Paid,Low,3,parent.manish.shetty@example.com,Yes
+ATR24359,Divya D'Souza,EEE,3,69,7.1,1,Paid,Low,,parent.divya.dsouza@example.com,No
+ATR24351,Rahul Rao,ECE,2,85,63,0,Paid,Mid,4,parent.rahul.rao@example.com,No
+ATR24304,  Aditi Thomas ,EEE,4,130,8.6,0,Paid,Mid,5,parent.aditi.thomas@example.com,No
+ATR24332,Ishaan Naidu,AIML,2,,6.4,2,Paid,low,,parent.ishaan.naidu@example.com,Yes
+ATR24325,  Aditya Menon ,ECE,1,89,8.3,0,Paid,High,5,parent.aditya.menon@example.com,No
+ATR24311,Karan Pillai,CSE,7,91,8.3,0,Paid,High,4,parent.karan.pillai@example.com,No
+ATR24358,Tanvi Sharma,Civil,4,72%,6.6,0,Paid,Mid,3,parent.tanvi.sharma@example.com,No
+ATR24320,Fatima Nair,ISE,2,78,6.9,1,Paid,Low,2,parent.fatima.nair@example.com,No
+ATR24334,Kabir Banerjee,Mechanical,2,,,1,Overdue,Mid,4,parent.kabir.banerjee@example.com,No
+ATR24312,Lakshmi Hegde,Mechanical,8,81,6.8,0,Paid,Mid,3,parent.lakshmi.hegde@example.com,No
+ATR24318,Joseph Reddy,AIML,7,72,7.8,2,Overdue,Mid,4,parent.joseph.reddy@example.com,Yes
+ATR24357,Thomas Desai,AIML,3,61,5.7,1,Pending,HIGH,,parent.thomas.desai@example.com,Yes
+ATR24355,Isha Nair,ECE,4,72,5.7,1,Paid,Mid,2,parent.isha.nair@example.com,No
+ATR24350,Ananya Chopra,Civil,5,72,5.7,0,Overdue,Low,2,parent.ananya.chopra@example.com,Yes
+ATR24335,Joseph Yadav,ECE,4,77,6.8,0,Pending,High,2,parent.joseph.yadav@example.com,No
+ATR24342,Rajesh Patel,CSE,5,76,6.8,5,Overdue,Low,2,parent.rajesh.patel@example.com,Yes
+ATR24353,Fatima Desai,AIML,5,97,7.3,0,Paid,Low,5,parent.fatima.desai@example.com,No
+ATR24305,Ananya Mehta,CSE,6,89,74,0,Pending,Mid,5,parent.ananya.mehta@example.com,No
+ATR24314,Anjali Jain,EEE,1,100%,7.3,0,Paid,Mid,5,parent.anjali.jain@example.com,No
+ATR24323,Riya Fernandes,Civil,6,93%,8.5,0,UNPAID,Mid,5,parent.riya.fernandes@example.com,No
+ATR24333,Ishaan Singh,CSE,3,87,7.7,0,Paid,Low,3,parent.ishaan.singh@example.com,No
+ATR24331,Divya Menon,Civil,4,90,6.6,1,Not Paid,medium,3,parent.divya.menon@example.com,No
+ATR24339,Divya Mathew,EEE,1,99%,81,0,Overdue,High,5,parent.divya.mathew@example.com,Yes
+ATR24324,Radhika Thomas,ECE,5,86,7.0,0,Due,Mid,4,parent.radhika.thomas@example.com,No
+ATR24305,Ananya Mehta,CSE,6,89,74,0,Pending,Mid,5,parent.ananya.mehta@example.com,No
+ATR24315,Pooja Banerjee,AIML,2,76%,6.9,1,Paid,Low,2,parent.pooja.banerjee@example.com,Yes
+ATR24330,Pranav Gowda,CSE,7,73,6.7,0,Overdue,Low,4,parent.pranav.gowda@example.com,No
+ATR24329,Mohammed Pandey,Civil,4,81,7.4,0,Pending,Mid,4,parent.mohammed.pandey@example.com,No
+ATR24343,Manish Yadav,Mechanical,1,74,6.1,1,Paid,Low,2,parent.manish.yadav@example.com,Yes
+ATR24360,Arjun Joshi,Mechanical,6,74,71,0,Paid,Low,3,parent.arjun.joshi@example.com,No
+ATR24349,Aditi Kapoor,EEE,4,72,,2,paid ,Mid,3,parent.aditi.kapoor@example.com,No
+ATR24319,Harsh Kulkarni,ECE,2,67,6.2,3,Pending,Mid,1,parent.harsh.kulkarni@example.com,No
+,,,,,,,,,,,
+ATR24321,Suresh Mehta,Mechanical,4,71,5.4,4,Pending,High,1,parent.suresh.mehta@example.com,Yes
+ATR24326,Gurpreet Bose,Civil,7,91,8.5,0,Paid,Mid,5,parent.gurpreet.bose@example.com,No
+ATR24307,Rohan Desai,EEE,4,81,7.0,0,Pending,Low,4,parent.rohan.desai@example.com,No
+ATR24346,Anjali Fernandes,ECE,3,69,6.6,2,partial,Mid,3,parent.anjali.fernandes@example.com,No
+ATR24308,Rohan Yadav,Civil,5,97%,9.0,0,Paid,medium,5,parent.rohan.yadav@example.com,No
+ATR24321,Suresh Mehta,Mechanical,4,71,5.4,4,Pending,High,1,parent.suresh.mehta@example.com,Yes
+ATR24302,Siddharth Mathew,CSE,4,74,5.9,1,Pending,Low,2,parent.siddharth.mathew@example.com,Yes
+ATR24317,Nisha Iyer,Mechanical,4,77,8.3,0,Paid,Low,5,parent.nisha.iyer@example.com,No
+ATR24301,Lakshmi Bose,Civil,5,,5.8,3,Paid,Mid,4,parent.lakshmi.bose@example.com,Yes
+ATR24316,Swati Gowda,ECE,3,75,6.1,1,Paid,Low,2,parent.swati.gowda@example.com,Yes
+ATR24306,Rajesh Thomas,CSE,5,89,91,0,Overdue,Mid,4,parent.rajesh.thomas@example.com,No
+ATR24312,Lakshmi Hegde,Mechanical,8,81,6.8,0,Paid,Mid,3,parent.lakshmi.hegde@example.com,No
+ATR24310,Ishaan Yadav,ECE,2,68,5.7,-2,Paid,Mid,2,parent.ishaan.yadav@example.com,Yes
+ATR24309,Zoya Iyer,ISE,3,100,8.0,1,Paid,Mid,5,parent.zoya.iyer@example.com,No
+ATR24313,  Radhika Menon ,AIML,6,83,8.4,0,Paid,Mid,3,parent.radhika.menon@example.com,No
+ATR24344,Vivaan Naidu,Mechanical,3,81,6.5,1,Paid,HIGH,3,parent.vivaan.naidu@example.com,No
+ATR24338,Kavya Naidu,Mechanical,2,,56,0,Overdue,Low,2,parent.kavya.naidu@example.com,No
